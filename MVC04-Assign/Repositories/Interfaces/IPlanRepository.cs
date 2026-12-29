@@ -6,5 +6,6 @@ namespace MVC03_Assign.Repositories.Interfaces
     {
         Task<IEnumerable<Plan>> GetAllAsync(CancellationToken ct = default!);
         Task<Plan?> GetByIdAsync(int id, CancellationToken ct);
+        Task<int> UpdateAsync(CancellationToken ct = default!);
     }
 }

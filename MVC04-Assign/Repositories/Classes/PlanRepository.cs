@@ -23,5 +23,10 @@ namespace MVC03_Assign.Repositories.Classes
         {
             return await _dbContext.Plans.FindAsync([id], ct);
         }
+
+        public async Task<int> UpdateAsync(CancellationToken ct = default)
+        {
+            return await _dbContext.SaveChangesAsync();
+        }
     }
 }
