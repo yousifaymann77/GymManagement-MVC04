@@ -4,30 +4,22 @@ using MVC02_Assign.Entities;
 using MVC03_Assign.Contexts;
 using MVC03_Assign.Repositories.Classes;
 using MVC03_Assign.Repositories.Interfaces;
+using MVC04_Assign.Services.Interfaces;
 using MVC04_Assign.ViewModels.Plan;
 
 namespace MVC02_Assign.Controllers
 {
     public class PlanController : Controller
     {
-        private readonly IPlanRepository _planRepo;
+        private readonly IPlanService _planService;
 
-        public PlanController(IPlanRepository planRepo)
+        public PlanController(IPlanService planService)
         {
-            this._planRepo = planRepo;
+            this._planService = planService;
         }
         public async Task<IActionResult> Index(CancellationToken ct)
         {
-            var plans = await _planRepo.GetAllAsync(ct);
-            var plansViewModel = plans.Select(p => new PlanViewModel()
-            {
-                Id = p.Id,
-                Name = p.Name,
-                DurationDays = p.DurationDays,
-                Description = p.Description,
-                Price = p.Price,    
-                IsActive = p.IsActive,
-            });
+            var plansViewModel = await _planService.GetAllAsync(ct);
             return View(plansViewModel);
         }
 
@@ -39,20 +31,13 @@ namespace MVC02_Assign.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            var plan = await _planRepo.GetByIdAsync(id, ct);
+            var plan = await _planService.GetPlanToUpdateAsync(id, ct);
             if (plan is null)
             {
                 TempData["ErrorMessage"] = "Plan Not Found";
                 return RedirectToAction(nameof(Index));
             }
-            var planVm = new UpdatePlanViewModel()
-            {
-                PlanName = plan.Name,
-                Description = plan.Description,
-                DurationDays = plan.DurationDays,
-                Price = plan.Price,
-            };
-            return View(planVm);
+            return View(plan);
         }
 
         [HttpPost]
@@ -64,28 +49,33 @@ namespace MVC02_Assign.Controllers
                 return View(model);
             }
 
-            var plan = await _planRepo.GetByIdAsync(id, ct);
-            if (plan is null)
+            
+            var result = await _planService.UpdateAsync(id,model,ct);
+            if (!result)
             {
-                TempData["ErrorMessage"] = "Id is not valid";
+                TempData["ErrorMessage"] = "Plan Not Found";
                 return RedirectToAction(nameof(Index));
-            }
-            plan.Price = model.Price;
-            plan.DurationDays = model.DurationDays;
-            plan.Description = model.Description;
-            plan.UpdatedAt = DateTime.Now;
-
-            var result = await _planRepo.UpdateAsync(ct);
-            if (result == 0)
-            {
-                ModelState.AddModelError("", "Can not update Plan");
-                return View(model);
             }
 
             TempData["SuccessMessage"] = "Plan Updated Successfully!";
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleStatus(int id , CancellationToken ct)
+        {
+            var result = await _planService.ToggleStatusAsync(id, ct);
+            if (result)
+            {
+                TempData["SuccessMessage"] = "Plan Status changed Successfully!";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Can't Change plan status";
+            }
+            return RedirectToAction(nameof(Index));
+        }
 
     } 
 }

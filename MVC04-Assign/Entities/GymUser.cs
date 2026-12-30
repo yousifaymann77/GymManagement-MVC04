@@ -11,6 +11,6 @@ namespace MVC02_Assign.Entities
 
         public DateOnly DateOfBirth { get; set; }
         
-        public Gender MyProperty { get; set; }
+        public Gender Gender { get; set; }
     }
 }
